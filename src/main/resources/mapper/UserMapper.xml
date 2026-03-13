@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.jizhangadmin.mapper.UserMapper">
+
+    <!--
+      默认表名这里先用 [Users]（SQL Server 常见命名）。
+      如果你实际表名不同（例如 user / t_user），把下面所有 [Users] 改成你的真实表名即可。
+
+      列名假设：user_id, nickname, role, parent_id
+    -->
+    <resultMap id="AdminUserItemResultMap" type="com.example.jizhangadmin.dto.AdminUserItem">
+        <id property="id" column="user_id"/>
+        <result property="nickname" column="nickname"/>
+        <result property="role" column="role"/>
+        <result property="parentId" column="parent_id"/>
+    </resultMap>
+
+    <select id="selectAdminUsersPage" resultMap="AdminUserItemResultMap">
+        SELECT user_id, nickname, role, parent_id
+        FROM [Users]
+        ORDER BY user_id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{pageSize} ROWS ONLY
+    </select>
+
+    <select id="countUsers" resultType="long">
+        SELECT COUNT(1)
+        FROM [Users]
+    </select>
+
+    <resultMap id="UserBasicResultMap" type="com.example.jizhangadmin.entity.User">
+        <id property="id" column="user_id"/>
+        <result property="username" column="username"/>
+        <result property="nickname" column="nickname"/>
+        <result property="role" column="role"/>
+    </resultMap>
+
+    <select id="selectAllUsersBasic" resultMap="UserBasicResultMap">
+        SELECT user_id, username, nickname, role
+        FROM [Users]
+        ORDER BY user_id DESC
+    </select>
+
+    <resultMap id="AdminLoginResultMap" type="com.example.jizhangadmin.entity.User">
+        <id property="id" column="user_id"/>
+        <result property="username" column="username"/>
+        <result property="nickname" column="nickname"/>
+        <result property="role" column="role"/>
+    </resultMap>
+
+    <select id="selectAdminByUsernamePassword" resultMap="AdminLoginResultMap">
+        SELECT user_id, username, nickname, role
+        FROM [Users]
+        WHERE username = #{username}
+          AND password = #{password}
+          AND role = 0
+    </select>
+
+    <update id="updateRole">
+        UPDATE [Users] SET role = #{role} WHERE user_id = #{userId}
+    </update>
+
+    <update id="updatePassword">
+        UPDATE [Users] SET password = #{password} WHERE user_id = #{userId}
+    </update>
+
+</mapper>
+

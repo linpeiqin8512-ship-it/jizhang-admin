@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.jizhangadmin.mapper.RecordMapper">
+
+    <!--
+      表名按 Android 端 SQL：Records
+      列：record_id, user_id, amount, type_name, category, remark, record_date(datetime)
+      注意：select 时把 record_date 格式化为 yyyy-MM-dd HH:mm:ss 返回给前端
+    -->
+    <!-- SQL Server JDBC 常返回大写列名，resultMap 用大写以匹配 -->
+    <resultMap id="RecordResultMap" type="com.example.jizhangadmin.entity.Record">
+        <id property="id" column="RECORD_ID"/>
+        <result property="userId" column="USER_ID"/>
+        <result property="amount" column="AMOUNT"/>
+        <result property="typeName" column="TYPE_NAME"/>
+        <result property="category" column="CATEGORY"/>
+        <result property="remark" column="REMARK"/>
+        <result property="date" column="RECORD_DATE"/>
+    </resultMap>
+
+    <!-- 与 Android 一致：表 Records；别名用大写，便于 JDBC 返回列名与 resultMap 匹配 -->
+    <sql id="RecordColumns">
+        r.record_id AS RECORD_ID,
+        r.user_id AS USER_ID,
+        r.amount AS AMOUNT,
+        r.type_name AS TYPE_NAME,
+        r.category AS CATEGORY,
+        r.remark AS REMARK,
+        CONVERT(varchar(19), r.record_date, 120) AS RECORD_DATE
+    </sql>
+
+    <select id="selectById" resultMap="RecordResultMap">
+        SELECT <include refid="RecordColumns"/>
+        FROM [Records] r
+        WHERE r.record_id = #{id}
+    </select>
+
+    <select id="selectByUserId" resultMap="RecordResultMap">
+        SELECT <include refid="RecordColumns"/>
+        FROM [Records] r
+        WHERE r.user_id = #{userId}
+        ORDER BY r.record_date DESC
+    </select>
+
+    <select id="selectAll" resultMap="RecordResultMap">
+        SELECT <include refid="RecordColumns"/>
+        FROM [Records] r
+        ORDER BY r.record_date DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="record_id">
+        INSERT INTO [Records] (user_id, amount, type_name, category, remark, record_date)
+        VALUES (#{userId}, #{amount}, #{typeName}, #{category}, #{remark}, #{date})
+    </insert>
+
+    <update id="updateById">
+        UPDATE [Records]
+        SET
+            user_id = #{userId},
+            amount = #{amount},
+            type_name = #{typeName},
+            category = #{category},
+            remark = #{remark},
+            record_date = #{date}
+        WHERE record_id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM [Records]
+        WHERE record_id = #{id}
+    </delete>
+
+    <select id="selectGlobalStats" resultType="map">
+        SELECT
+            SUM(CASE WHEN type_name = N'支出' THEN amount ELSE 0 END) AS totalExpense,
+            SUM(CASE WHEN type_name = N'收入' THEN amount ELSE 0 END) AS totalIncome,
+            SUM(
+                CASE
+                    WHEN CONVERT(date, record_date) = CONVERT(date, GETDATE())
+                    THEN 1
+                    ELSE 0
+                END
+            ) AS todayCount
+        FROM [Records]
+    </select>
+
+    <select id="selectAdminList" resultMap="RecordResultMap">
+        SELECT <include refid="RecordColumns"/>
+        FROM [Records] r
+        <where>
+            <if test="userId != null">
+                r.user_id = #{userId}
+            </if>
+            <if test="category != null and category != ''">
+                AND r.category = #{category}
+            </if>
+        </where>
+        ORDER BY
+        <choose>
+            <when test="sortBy == 'amount'">
+                r.amount
+            </when>
+            <when test="sortBy == 'date'">
+                r.record_date
+            </when>
+            <otherwise>
+                r.record_date
+            </otherwise>
+        </choose>
+        <choose>
+            <when test="sortOrder == 'asc'">
+                ASC
+            </when>
+            <otherwise>
+                DESC
+            </otherwise>
+        </choose>
+        , r.record_id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{pageSize} ROWS ONLY
+    </select>
+
+    <select id="selectAdminListAsMap" resultType="map">
+        SELECT r.record_id, r.user_id, r.amount, r.type_name, r.category, r.remark,
+               CONVERT(varchar(19), r.record_date, 120) AS record_date
+        FROM [Records] r
+        <where>
+            <if test="userId != null">
+                r.user_id = #{userId}
+            </if>
+            <if test="category != null and category != ''">
+                AND r.category = #{category}
+            </if>
+        </where>
+        ORDER BY
+        <choose>
+            <when test="sortBy == 'amount'">r.amount</when>
+            <when test="sortBy == 'date'">r.record_date</when>
+            <otherwise>r.record_date</otherwise>
+        </choose>
+        <choose>
+            <when test="sortOrder == 'asc'">ASC</when>
+            <otherwise>DESC</otherwise>
+        </choose>
+        , r.record_id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{pageSize} ROWS ONLY
+    </select>
+
+    <select id="countAdminList" resultType="long">
+        SELECT COUNT(1)
+        FROM [Records] r
+        <where>
+            <if test="userId != null">
+                r.user_id = #{userId}
+            </if>
+            <if test="category != null and category != ''">
+                AND r.category = #{category}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectGlobalPage" resultMap="RecordResultMap">
+        SELECT <include refid="RecordColumns"/>
+        FROM [Records] r
+        ORDER BY r.record_date DESC, r.record_id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{pageSize} ROWS ONLY
+    </select>
+
+    <select id="selectGlobalPageAsMap" resultType="map">
+        SELECT r.record_id, r.user_id, r.amount, r.type_name, r.category, r.remark,
+               CONVERT(varchar(19), r.record_date, 120) AS record_date
+        FROM [Records] r
+        ORDER BY r.record_date DESC, r.record_id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{pageSize} ROWS ONLY
+    </select>
+
+    <select id="selectLatest10" resultMap="RecordResultMap">
+        SELECT TOP 10 <include refid="RecordColumns"/>
+        FROM [Records] r
+        ORDER BY r.record_date DESC, r.record_id DESC
+    </select>
+
+    <select id="selectLatest10AsMap" resultType="map">
+        SELECT TOP 10 r.record_id, r.user_id, r.amount, r.type_name, r.category, r.remark,
+               CONVERT(varchar(19), r.record_date, 120) AS record_date
+        FROM [Records] r
+        ORDER BY r.record_date DESC, r.record_id DESC
+    </select>
+
+    <select id="countGlobal" resultType="long">
+        SELECT COUNT(1)
+        FROM [Records]
+    </select>
+
+    <select id="selectSummary" resultType="map">
+        SELECT
+            SUM(CASE WHEN type_name = N'支出' THEN amount ELSE 0 END) AS totalExpense,
+            SUM(CASE WHEN type_name = N'收入' THEN amount ELSE 0 END) AS totalIncome
+        FROM [Records]
+    </select>
+
+    <select id="selectDailyExpenseLastDays" resultType="map">
+        SELECT CONVERT(varchar(10), CONVERT(date, record_date), 23) AS d,
+               SUM(CASE WHEN type_name = N'支出' THEN ABS(CAST(amount AS float)) ELSE 0 END) AS total
+        FROM [Records]
+        WHERE CONVERT(date, record_date) &gt;= CONVERT(date, #{startDate}, 23)
+          AND CONVERT(date, record_date) &lt;= CONVERT(date, #{endDate}, 23)
+        GROUP BY CONVERT(date, record_date)
+        ORDER BY CONVERT(date, record_date)
+    </select>
+
+</mapper>
+
