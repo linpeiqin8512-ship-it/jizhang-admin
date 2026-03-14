@@ -6,7 +6,8 @@ import App from './App.vue'
 import router from './router'
 import axios from 'axios'
 
-axios.defaults.baseURL = 'http://localhost:8080'
+// 集成部署：相对路径，打包后由 Spring Boot 提供页面与接口，请求同源
+axios.defaults.baseURL = '/'
 
 const app = createApp(App)
 app.use(router)

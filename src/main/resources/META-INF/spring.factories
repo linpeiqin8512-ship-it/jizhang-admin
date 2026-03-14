@@ -1,0 +1,2 @@
+# 启动时从配置 URL 或环境变量注入数据源，与 Android 统一配置源一致
+org.springframework.boot.env.EnvironmentPostProcessor=com.example.jizhangadmin.config.DbConfigEnvironmentPostProcessor

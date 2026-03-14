@@ -30,6 +30,11 @@ router.beforeEach((to, from, next) => {
     next()
     return
   }
+  // 访问根路径：未登录去登录页，已登录去数据概览
+  if (to.path === '/') {
+    next({ path: hasLogin ? '/dashboard' : '/login' })
+    return
+  }
   if (!hasLogin) {
     next({ path: '/login' })
     return

@@ -60,7 +60,7 @@ public class RecordController {
     @PutMapping
     public Result<Void> update(@RequestBody Record record) {
         if (record == null || record.getId() == null) {
-            return Result.fail(400, "缺少账单ID");
+            return Result   .fail(400, "缺少账单ID");
         }
         int rows = recordService.update(record);
         if (rows <= 0) {
